@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Press It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cheeky and playful, a narrator who is slightly too pleased with itself.
+IDEA: a toy box of buttons - every press turns the button into a stranger button.
+PICTURE: one chunky, pushable button in the centre; later the whole screen fills with them.
+COLOUR and TYPE: warm paper ground, ink black, five candy button colours; Rubik in heavy weights.
+LAYOUT: narrator line on top, the stage in the middle, a press counter in the corner.
+*/
+:root{color-scheme:light;--bg:#f6f1e7;--ink:#1b1a17;--mute:#6f685c;
+  --red:#ff5a4e;--sun:#ffc93c;--sky:#4ea8ff;--mint:#3ccf91;--grape:#9b6bff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;
+  display:grid;grid-template-rows:auto 1fr auto;user-select:none;-webkit-user-select:none}
+header{padding:clamp(18px,4vh,40px) 20px 0;text-align:center}
+#say{font-weight:700;font-size:clamp(22px,3.6vw,34px);line-height:1.15;max-width:22ch;margin:0 auto;text-wrap:balance;min-height:2.4em}
+#sub{color:var(--mute);margin-top:6px;min-height:1.5em;font-size:16px}
+#stage{position:relative;display:grid;place-items:center;padding:16px;overflow:hidden}
+footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 14px;color:var(--mute);font-size:14px;gap:10px;flex-wrap:wrap}
+#count b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9d1c2}.dots i.on{background:var(--ink)}
+ 
+/* the pushable button */
+.b{--c:var(--red);font:inherit;font-weight:900;font-size:22px;color:#1b1a17;border:0;cursor:pointer;
+  background:var(--c);padding:18px 34px;border-radius:16px;min-height:44px;
+  box-shadow:0 7px 0 color-mix(in srgb,var(--c) 60%,#000),0 14px 24px rgba(0,0,0,.15);
+  transform:translateY(-4px);transition:transform .07s,box-shadow .07s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.b:active,.b.press{transform:translateY(3px);box-shadow:0 0 0 color-mix(in srgb,var(--c) 60%,#000),0 4px 10px rgba(0,0,0,.15)}
+.b:focus-visible{outline:4px solid var(--ink);outline-offset:6px}
+.c-red{--c:var(--red)}.c-sun{--c:var(--sun)}.c-sky{--c:var(--sky)}.c-mint{--c:var(--mint)}.c-grape{--c:var(--grape)}
+.round{border-radius:50%;width:180px;height:180px;padding:0;font-size:24px}
+.enter{animation:enter .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes enter{from{transform:translateY(-4px) scale(.4);opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{translate:-10px 0}50%{translate:10px 0}75%{translate:-6px 0}}
+.gone{opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .25s,transform .25s}
+ 
+/* switches, sliders, holds */
+.switch{width:150px;height:76px;border-radius:99px;border:0;background:#cfc6b6;position:relative;cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:8px;left:8px;width:60px;height:60px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.2);transition:left .2s}
+.switch.on{background:var(--mint)}.switch.on::after{left:82px}
+.slide{width:min(420px,80vw);height:70px;appearance:none;-webkit-appearance:none;background:#e6dece;border-radius:99px;padding:0 6px}
+.slide::-webkit-slider-thumb{-webkit-appearance:none;width:60px;height:60px;border-radius:50%;background:var(--sky);box-shadow:0 5px 0 #2a6fb0;cursor:grab}
+.slide::-moz-range-thumb{width:60px;height:60px;border:0;border-radius:50%;background:var(--sky);cursor:grab}
+.hold{position:relative;overflow:hidden}
+.hold .fill{position:absolute;inset:0;background:rgba(255,255,255,.55);transform-origin:left;transform:scaleX(0)}
+.hold span{position:relative}
+ 
+/* grids */
+.grid{display:grid;gap:clamp(6px,1.2vw,12px);width:min(900px,94vw);height:100%;max-height:62vh}
+.grid .b{padding:0;font-size:clamp(13px,1.8vw,18px);border-radius:12px;width:100%;height:100%}
+.lo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(360px,80vw);aspect-ratio:1}
+.lo .b{padding:0;border-radius:14px;width:100%;height:100%;--c:#d9d1c2;font-size:0}
+.lo .b.lit{--c:var(--sun)}
+.pair{display:flex;gap:clamp(14px,4vw,40px);flex-wrap:wrap;justify-content:center}
+.pair .b{min-width:min(240px,40vw);font-size:clamp(18px,2.6vw,26px)}
+.free{position:absolute;padding:12px 18px;font-size:16px}
+.tiny{padding:2px 6px;font-size:10px;border-radius:5px;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.huge{width:90%;height:80%;font-size:clamp(32px,7vw,80px);border-radius:32px}
+.words{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:700px}
+.words .b{font-size:20px;padding:10px 16px}
+.plain{background:none;border:0;font:inherit;color:var(--mute);text-decoration:underline dotted;cursor:pointer;padding:6px;min-height:44px}
+.final{text-align:center;display:grid;gap:18px;justify-items:center}
+.final p{margin:0;color:var(--mute);max-width:40ch}
+.skip{position:absolute;right:12px;bottom:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div id="say" aria-live="polite"></div><div id="sub"></div></header>
+<main id="stage"></main>
+<footer><span id="count">Buttons pressed: <b>0</b></span><span class="dots" id="dots" aria-label="Progress"></span></footer>
+ 
+<script>
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+let presses = 0, answers = {};
+const COLORS = ['red', 'sun', 'sky', 'mint', 'grape'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+ 
+function say(text, sub = '') { $('say').textContent = text; $('sub').textContent = sub; }
+function count() { presses++; $('count').innerHTML = `Buttons pressed: <b>${presses}</b>`; }
+function clear() { stage.innerHTML = ''; }
+function btn(label, cls = '', color = pick(COLORS)) {
+  const b = document.createElement('button');
+  b.className = `b c-${color} ${cls}`; b.textContent = label;
+  return b;
+}
+// a button press that resolves a promise; also counts it
+function once(el, ev = 'click') {
+  return new Promise(res => el.addEventListener(ev, e => { count(); res(e); }, {once: true}));
+}
+function place(el) { clear(); el.classList.add('enter'); stage.appendChild(el); el.focus({preventScroll: true}); return el; }
+ 
+// =============== CHAPTERS ===============
+const chapters = [
+ 
+  // 1. one button that keeps changing
+  async function shapeshifter() {
+    say('Press the button.');
+    await once(place(btn('Press me', '', 'red')));
+    say('Nice. Again.');
+    await once(place(btn('Again', 'round', 'sun')));
+    say('This one is a little smaller.');
+    await once(place(btn('press me', 'tiny', 'sky')));
+    say('This one is a little bigger.');
+    await once(place(btn('OKAY THAT\'S BIG', 'huge', 'mint')));
+ 
+    say('Catch me.', 'It doesn\'t want to be pressed.');
+    await dodger();
+ 
+    say('Hold this one down.', 'Don\'t let go until it fills up.');
+    await holder();
+ 
+    say('Do NOT press this button.');
+    await once(place(btn('Don\'t', '', 'red')));
+    say('You pressed it anyway. Bold.');
+    await wait(900);
+ 
+    say('ǝɯ ssǝɹd', 'Something is off.');
+    const ud = btn('uʍop ǝpısdn', '', 'grape'); ud.style.rotate = '180deg';
+    await once(place(ud));
+ 
+    say('This button is a switch now.');
+    const sw = document.createElement('button'); sw.className = 'switch'; sw.setAttribute('aria-label', 'Switch');
+    place(sw); await once(sw); sw.classList.add('on'); await wait(500);
+ 
+    say('Slide to press.');
+    await slider();
+ 
+    say('Press it five times.');
+    const five = place(btn('5', 'round', 'sky'));
+    for (let n = 4; n >= 0; n--) { await once(five); five.textContent = n || '✓'; five.classList.remove('enter'); void five.offsetWidth; five.classList.add('enter'); }
+    await wait(400);
+    say('Hmm. Something is happening.');
+    await once(place(btn('What?', '', 'sun')));
+  },
+ 
+  // 2. the whole screen fills with buttons
+  async function flood() {
+    const cols = innerWidth < 600 ? 4 : 7, rows = innerWidth < 600 ? 6 : 5, n = cols * rows;
+    say('Oh no. There are more of them.', 'Press every single one.');
+    const g = document.createElement('div'); g.className = 'grid';
+    g.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+    clear(); stage.appendChild(g);
+    const labels = ['press', 'me', 'no, me', 'hi', 'pick me', 'boop', 'yes', 'ok', 'please', 'hey', 'here', 'me!'];
+    let left = n, revived = false;
+    await new Promise(done => {
+      for (let i = 0; i < n; i++) {
+        const b = btn(pick(labels), 'enter'); b.style.animationDelay = i * 15 + 'ms';
+        b.addEventListener('click', () => {
+          if (b.classList.contains('gone')) return;
+          count(); b.classList.add('gone'); left--;
+          if (left === 4 && !revived) {                  // twist: a few come back
+            revived = true; say('Wait, some came back.', 'Of course they did.');
+            [...g.children].filter(x => x.classList.contains('gone')).sort(() => Math.random() - .5).slice(0, 5)
+              .forEach(x => { x.classList.remove('gone'); left++; });
+          } else if (left > 0 && left <= 3) say(`${left} left.`);
+          if (left === 0) done();
+        });
+        g.appendChild(b);
+      }
+    });
+    say('Phew.'); await wait(800);
+  },
+ 
+  // 3. lights-out: pressing flips a button and its neighbours
+  async function lights() {
+    say('Light them all up.', 'Each press flips that button and the ones next to it.');
+    const g = document.createElement('div'); g.className = 'lo'; clear(); stage.appendChild(g);
+    const on = Array(16).fill(true);
+    const flip = i => { const r = Math.floor(i / 4), c = i % 4;
+      [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([y, x]) => { if (y >= 0 && y < 4 && x >= 0 && x < 4) on[y * 4 + x] = !on[y * 4 + x]; }); };
+    do { for (let k = 0; k < 4; k++) flip(Math.floor(Math.random() * 16)); } while (on.every(Boolean));   // scramble (always solvable)
+    const cells = on.map((_, i) => { const b = btn('', '', 'sun'); b.setAttribute('aria-label', 'Light ' + (i + 1)); g.appendChild(b); return b; });
+    const paint = () => cells.forEach((b, i) => { b.classList.toggle('lit', on[i]); b.setAttribute('aria-pressed', on[i]); });
+    paint();
+    const skip = document.createElement('button'); skip.className = 'plain skip'; skip.textContent = 'this is too hard (also a button)';
+    skip.hidden = true; stage.appendChild(skip);
+    const t = setTimeout(() => { skip.hidden = false; }, 25000);
+    await new Promise(done => {
+      cells.forEach((b, i) => b.addEventListener('click', () => { count(); flip(i); paint(); if (on.every(Boolean)) done(); }));
+      skip.addEventListener('click', () => { count(); say('Fine. The buttons forgive you.'); done(); });
+    });
+    clearTimeout(t);
+    if (on.every(Boolean)) say('All lit. Look at you.');
+    await wait(1100);
+  },
+ 
+  // 4. this or that
+  async function eitherOr() {
+    const Q = [
+      ['Quick question.', 'Cats', 'Dogs', 'pet'],
+      ['Important question.', 'Tea', 'Coffee', 'drink'],
+      ['Which button?', 'Left button', 'Right button', 'side'],
+      ['Choose wisely.', 'This one', 'That one', 'which'],
+      ['Pick a colour.', 'Red', 'Also red', 'red'],
+      ['Final answer.', 'Continue', 'Continue', 'go'],
+    ];
+    for (const [q, a, b, key] of Q) {
+      say(q);
+      const row = document.createElement('div'); row.className = 'pair';
+      const A = btn(a, 'enter', key === 'red' ? 'red' : 'sky'), B = btn(b, 'enter', key === 'red' ? 'red' : 'grape');
+      row.append(A, B); clear(); stage.appendChild(row);
+      const ch = await Promise.race([once(A).then(() => a), once(B).then(() => b)]);
+      answers[key] = ch;
+      await wait(250);
+    }
+    say(`${answers.drink} and ${answers.pet.toLowerCase()}. The buttons respect that.`);
+    await wait(1600);
+  },
+ 
+  // 5. every press makes more buttons
+  async function multiply() {
+    say('Press it.', 'Just one more button. Promise.');
+    let n = 1, over = false;
+    await new Promise(done => {
+      const spawn = (x, y) => {
+        const b = btn('press', 'free enter');
+        const r = stage.getBoundingClientRect();
+        b.style.left = Math.max(4, Math.min(r.width - 90, x)) + 'px';
+        b.style.top = Math.max(4, Math.min(r.height - 60, y)) + 'px';
+        b.addEventListener('click', () => {
+          if (over) return;
+          count(); b.remove(); n--;
+          if (stage.childElementCount + 2 > 40) {                      // too many: they all merge
+            over = true; done(); return;
+          }
+          const k = 2; n += k;
+          for (let i = 0; i < k; i++) spawn(Math.random() * (r.width - 90), Math.random() * (r.height - 60));
+          if (stage.childElementCount > 8) say('That\'s not fewer buttons.', `${stage.childElementCount} and counting.`);
+        });
+        stage.appendChild(b);
+      };
+      clear();
+      const r = stage.getBoundingClientRect(); spawn(r.width / 2 - 45, r.height / 2 - 25);
+    });
+    say('ENOUGH.', 'They all crashed into each other.');
+    const all = [...stage.children], r = stage.getBoundingClientRect();
+    all.forEach(b => { b.style.transition = 'left .5s, top .5s, opacity .5s'; b.style.left = r.width / 2 - 45 + 'px'; b.style.top = r.height / 2 - 25 + 'px'; b.style.opacity = 0; });
+    await wait(550);
+    await once(place(btn('one big button', 'round', 'red')));
+  },
+ 
+  // 6. find the real one
+  async function findIt() {
+    say('Only one of these is the real button.', 'Hint: the real one doesn\'t look like a button.');
+    const wrap = document.createElement('div'); wrap.className = 'words';
+    const fakes = ['this one', 'definitely this one', 'not me', 'real button', 'me', 'trust me', 'the one', 'press', 'button', 'click'];
+    const real = document.createElement('button'); real.className = 'plain'; real.textContent = '(psst, over here)';
+    const items = fakes.map(f => btn(f, 'enter')).concat(real).sort(() => Math.random() - .5);
+    items.forEach(x => wrap.appendChild(x)); clear(); stage.appendChild(wrap);
+    await new Promise(done => items.forEach(x => x.addEventListener('click', () => {
+      count();
+      if (x === real) done();
+      else { x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); say(pick(['Nope.', 'Not that one.', 'That\'s a decoy.', 'Fake!']), 'The real one doesn\'t look like a button.'); }
+    })));
+    say('You found it.'); await wait(900);
+  },
+ 
+  // 7. everything becomes a button
+  async function everything() {
+    say(''); $('sub').textContent = '';
+    const sentence = 'Now even the words are buttons';
+    const wrap = document.createElement('div'); wrap.className = 'words';
+    const words = sentence.split(' ').map(w => btn(w, 'enter'));
+    words.forEach(w => wrap.appendChild(w)); clear(); stage.appendChild(wrap);
+    $('say').textContent = 'Press every word.';
+    await Promise.all(words.map(w => once(w).then(() => w.classList.add('gone'))));
+    say('And the counter.', 'Yes, that one, at the bottom.');
+    const c = $('count'); const cb = btn(`Buttons pressed: ${presses}`, 'enter', 'sun'); cb.style.fontSize = '15px'; cb.style.padding = '8px 14px';
+    c.replaceChildren(cb);
+    await once(cb);
+    c.innerHTML = `Buttons pressed: <b>${presses}</b>`;
+    say('Even the narrator is a button now.');
+    const sb = btn('press the narrator', 'enter', 'grape'); $('say').replaceChildren(sb);
+    await once(sb);
+    say('Okay. That\'s every button.');
+    await wait(1000);
+  },
+ 
+  // finale
+  async function finale() {
+    say('This is the last button.');
+    await once(place(btn('THE END', 'huge', 'red')));
+    say('...or is it?');
+    await once(place(btn('Or is it?', '', 'grape')));
+    const box = document.createElement('div'); box.className = 'final';
+    box.innerHTML = `<p>You pressed <b>${presses}</b> buttons. You chose ${answers.drink || 'nothing'} over ${answers.drink === 'Tea' ? 'coffee' : 'tea'} and pressed the narrator. Nobody else will ever understand what you've been through.</p>`;
+    const again = btn('Press it all again', '', 'mint');
+    box.appendChild(again); clear(); stage.appendChild(box);
+    say('That really was the end.', 'Thanks for pressing.');
+    await once(again);
+  },
+];
+ 
+// progress dots
+$('dots').innerHTML = chapters.map(() => '<i></i>').join('');
+const mark = i => [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k <= i));
+ 
+// helpers used by chapter 1
+async function dodger() {
+  const b = place(btn('catch me', '', 'grape'));
+  b.style.position = 'absolute';
+  let dodges = 0;
+  const jump = () => {
+    const r = stage.getBoundingClientRect();
+    b.style.left = Math.random() * (r.width - 160) + 'px'; b.style.top = Math.random() * (r.height - 80) + 'px';
+  };
+  const r = stage.getBoundingClientRect(); b.style.left = r.width / 2 - 80 + 'px'; b.style.top = r.height / 2 - 35 + 'px';
+  b.style.transition = 'left .18s, top .18s';
+  return new Promise(done => {
+    const flee = e => { if (dodges < 4) { e.preventDefault(); dodges++; jump(); if (dodges === 4) { b.textContent = 'fine, press me'; say('It gave up.'); } } };
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') flee(e); });
+    b.addEventListener('pointerdown', flee);
+    b.addEventListener('click', () => { if (dodges >= 4) { count(); done(); } });
+  });
+}
+function holder() {
+  const b = place(btn('', 'hold', 'mint'));
+  b.innerHTML = '<span class="fill"></span><span>hold me</span>';
+  const fill = b.querySelector('.fill');
+  let t0 = 0, raf = 0, ok = false;
+  return new Promise(done => {
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / 1500); fill.style.transform = `scaleX(${p})`;
+      if (p >= 1 && !ok) { ok = true; count(); b.querySelector('span:last-child').textContent = 'got it!'; setTimeout(done, 350); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const start = e => { e.preventDefault(); if (ok) return; b.classList.add('press'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
+    const stop = () => { if (ok) return; b.classList.remove('press'); cancelAnimationFrame(raf); fill.style.transform = 'scaleX(0)'; if (t0) $('sub').textContent = 'Longer than that.'; };
+    b.addEventListener('pointerdown', start);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+    b.addEventListener('keyup', stop);
+  });
+}
+function slider() {
+  clear();
+  const s = document.createElement('input'); s.type = 'range'; s.min = 0; s.max = 100; s.value = 0; s.className = 'slide enter';
+  s.setAttribute('aria-label', 'Slide to press'); stage.appendChild(s);
+  return new Promise(done => {
+    s.addEventListener('input', () => { if (+s.value >= 98) { count(); s.disabled = true; done(); } });
+    s.addEventListener('change', () => { if (+s.value < 98) s.value = 0; });
+  });
+}
+ 
+// =============== run ===============
+async function run() {
+  presses = 0; answers = {}; $('count').innerHTML = 'Buttons pressed: <b>0</b>';
+  for (let i = 0; i < chapters.length; i++) { mark(i); await chapters[i](); }
+  run();
+}
+run();
+}
+</script>
+</body>
+</html>
+ 
