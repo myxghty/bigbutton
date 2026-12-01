@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Just Press It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: cheeky and playful, a narrator who is slightly too pleased with itself.
+IDEA: a toy box of buttons - every press turns the button into a stranger button.
+PICTURE: one chunky, pushable button in the centre; later the whole screen fills with them.
+COLOUR and TYPE: warm paper ground, ink black, five candy button colours; Rubik in heavy weights.
+LAYOUT: narrator line on top, the stage in the middle, a press counter in the corner.
+*/
+:root{color-scheme:light;--bg:#f6f1e7;--ink:#1b1a17;--mute:#6f685c;
+  --red:#ff5a4e;--sun:#ffc93c;--sky:#4ea8ff;--mint:#3ccf91;--grape:#9b6bff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;
+  display:grid;grid-template-rows:auto 1fr auto;user-select:none;-webkit-user-select:none}
+header{padding:clamp(18px,4vh,40px) 20px 0;text-align:center}
+#say{font-weight:700;font-size:clamp(22px,3.6vw,34px);line-height:1.15;max-width:24ch;margin:0 auto;text-wrap:balance;min-height:2.4em}
+#sub{color:var(--mute);margin-top:6px;min-height:1.5em;font-size:16px}
+#stage{position:relative;display:grid;place-items:center;padding:16px;overflow:hidden}
+footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 14px;color:var(--mute);font-size:14px;gap:10px;flex-wrap:wrap}
+#count b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:#d9d1c2}.dots i.on{background:var(--ink)}
+
+/* the pushable button */
+.b{--c:var(--red);font:inherit;font-weight:900;font-size:22px;color:#1b1a17;border:0;cursor:pointer;
+  background:var(--c);padding:18px 34px;border-radius:16px;min-height:44px;
+  box-shadow:0 7px 0 color-mix(in srgb,var(--c) 60%,#000),0 14px 24px rgba(0,0,0,.15);
+  transform:translateY(-4px);transition:transform .07s,box-shadow .07s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.b:active,.b.press{transform:translateY(3px);box-shadow:0 0 0 color-mix(in srgb,var(--c) 60%,#000),0 4px 10px rgba(0,0,0,.15)}
+/* focus ring only when the player is using the keyboard */
+button:focus{outline:none}
+body.kbd button:focus-visible,body.kbd input:focus-visible{outline:4px solid var(--ink);outline-offset:6px}
+.c-red{--c:var(--red)}.c-sun{--c:var(--sun)}.c-sky{--c:var(--sky)}.c-mint{--c:var(--mint)}.c-grape{--c:var(--grape)}
+.round{border-radius:50%;width:180px;height:180px;padding:0;font-size:24px}
+.enter{animation:enter .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes enter{from{transform:translateY(-4px) scale(.4);opacity:0}}
+.bump{animation:bump .28s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{0%{scale:.86}60%{scale:1.08}100%{scale:1}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{translate:-10px 0}50%{translate:10px 0}75%{translate:-6px 0}}
+.gone{opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .25s,transform .25s}
+
+/* switch, heavy slider, hold */
+.switch{width:150px;height:76px;border-radius:99px;border:0;background:#cfc6b6;position:relative;cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:8px;left:8px;width:60px;height:60px;border-radius:50%;background:#fff;box-shadow:0 4px 10px rgba(0,0,0,.2);transition:left .2s}
+.switch.on{background:var(--mint)}.switch.on::after{left:82px}
+.track{position:relative;width:min(440px,82vw);height:74px;border-radius:99px;background:#e6dece;touch-action:none;cursor:grab}
+.track .fillbar{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:rgba(78,168,255,.25)}
+.track .knob{position:absolute;top:7px;width:60px;height:60px;border-radius:50%;background:var(--sky);box-shadow:0 5px 0 #2a6fb0}
+.track .label{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:700;pointer-events:none}
+.hold{position:relative;overflow:hidden}
+.hold .fill{position:absolute;inset:0;background:rgba(255,255,255,.55);transform-origin:left;transform:scaleX(0)}
+.hold span{position:relative}
+
+/* grids and groups */
+.grid{display:grid;gap:clamp(6px,1.2vw,12px);width:min(900px,94vw);height:100%;max-height:62vh}
+.grid .b{padding:0;font-size:clamp(13px,1.8vw,18px);border-radius:12px;width:100%;height:100%}
+.lo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(360px,80vw);aspect-ratio:1}
+.lo .b{padding:0;border-radius:14px;width:100%;height:100%;--c:#d9d1c2;font-size:0}
+.lo .b.lit{--c:var(--sun)}
+.pair{display:flex;gap:clamp(14px,4vw,40px);flex-wrap:wrap;justify-content:center}
+.pair .b{min-width:min(240px,40vw);font-size:clamp(18px,2.6vw,26px)}
+.free{position:absolute;padding:12px 18px;font-size:16px}
+.endthis{position:absolute;z-index:1000;left:50%;top:50%;translate:-50% -50%;font-size:clamp(26px,3.6vw,38px);padding:24px 46px;
+  --c:#1b1a17;color:#fff;box-shadow:0 7px 0 #000,0 0 0 6px var(--sun),0 20px 40px rgba(0,0,0,.35);animation:enter .35s cubic-bezier(.2,1.6,.4,1),glow 1.2s ease-in-out .35s infinite}
+@keyframes glow{50%{box-shadow:0 7px 0 #000,0 0 0 12px var(--sun),0 0 60px 20px rgba(255,201,60,.6)}}
+.tiny{padding:2px 6px;font-size:10px;border-radius:5px;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.huge{width:90%;height:80%;font-size:clamp(32px,7vw,80px);border-radius:32px}
+.words{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;max-width:900px}
+.words .b{font-size:clamp(14px,1.6vw,18px);padding:10px 14px}
+.sentence{display:flex;flex-wrap:wrap;gap:.3em;justify-content:center;align-items:baseline;font-weight:900;font-size:clamp(26px,4vw,44px)}
+.sentence .b{font-size:inherit;padding:8px 18px}
+.txt{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.txt:hover{color:#3d3a33}
+.saybtn{font-weight:700;font-size:inherit;line-height:inherit;text-wrap:balance}
+.skip{position:absolute;right:14px;bottom:8px;background:none;border:0;font:inherit;color:var(--mute);text-decoration:underline dotted;cursor:pointer;padding:8px;min-height:44px;
+  opacity:0;transition:opacity 60s linear}
+.skip.show{opacity:1}
+.final{text-align:center;display:grid;gap:18px;justify-items:center}
+.final p{margin:0;color:var(--mute);max-width:42ch}
+.made{font-size:14px;color:var(--mute)}.made a{color:var(--ink);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div id="say" aria-live="polite"></div><div id="sub"></div></header>
+<main id="stage"></main>
+<footer><span id="count">Buttons pressed: <b>0</b></span><span class="dots" id="dots" aria-label="Progress"></span></footer>
+
+<script>
+{
+// all of the game's words come from Python (app.py)
+const C = {{ content|tojson }};
+const L = C.lines;
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+let presses = 0, answers = {};
+const COLORS = ['red', 'sun', 'sky', 'mint', 'grape'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+// show the focus ring only for keyboard players
+let kbd = false;
+addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') { kbd = true; document.body.classList.add('kbd'); } });
+addEventListener('pointerdown', () => { kbd = false; document.body.classList.remove('kbd'); });
+
+function say(text, sub = '') { $('say').textContent = text; $('sub').textContent = sub; }
+function count() { presses++; const b = $('count').querySelector('b'); if (b) b.textContent = presses; }
+function clear() { stage.innerHTML = ''; }
+function btn(label, cls = '', color = pick(COLORS)) {
+  const b = document.createElement('button');
+  b.className = `b c-${color} ${cls}`; b.textContent = label;
+  return b;
+}
+function once(el, ev = 'click') {
+  return new Promise(res => el.addEventListener(ev, e => { count(); res(e); }, {once: true}));
+}
+function place(el) { clear(); el.classList.add('enter'); stage.appendChild(el); if (kbd) el.focus({preventScroll: true}); return el; }
+function bump(el) { el.classList.remove('bump', 'enter'); void el.offsetWidth; el.classList.add('bump'); }
+
+// =============== CHAPTERS ===============
+const chapters = [
+
+  // 1. one button that keeps changing
+  async function shapeshifter() {
+    say(L.start);
+    await once(place(btn('Press me', '', 'red')));
+    say(L.again);
+    await once(place(btn('Again', 'round', 'sun')));
+    say(L.smaller);
+    await once(place(btn('press me', 'tiny', 'sky')));
+    say(L.bigger);
+    await once(place(btn("OKAY THAT'S BIG", 'huge', 'mint')));
+
+    say(L.catch, L.catch_sub);
+    await catchMe();
+    say(L.catch_done); await wait(700);
+
+    say(L.hold, L.hold_sub);
+    await holder();
+
+    say(L.dont);
+    const dont = place(btn("Don't", '', 'red'));
+    const pressed = await Promise.race([once(dont).then(() => true), wait(15000).then(() => false)]);
+    answers.resisted = !pressed;
+    say(pressed ? L.dont_pressed : L.dont_resisted);
+    await wait(1300);
+
+    say(L.flipped, L.flipped_sub);
+    const ud = btn('uʍop ǝpısdn', '', 'grape'); ud.style.rotate = '180deg';
+    await once(place(ud));
+
+    say(L.switch);
+    const sw = document.createElement('button'); sw.className = 'switch'; sw.setAttribute('aria-label', 'Switch');
+    place(sw); await once(sw); sw.classList.add('on'); await wait(500);
+
+    say(L.slider, L.slider_sub);
+    await heavySlider();
+
+    say(L.five);
+    const five = place(btn('5', 'round', 'sky'));
+    for (let n = 4; n >= 0; n--) { await once(five); five.textContent = n || '✓'; bump(five); }
+    await wait(400);
+    say(L.happening);
+    await once(place(btn('What?', '', 'sun')));
+  },
+
+  // 2. the whole screen fills with buttons
+  async function flood() {
+    const cols = innerWidth < 600 ? 4 : 7, rows = innerWidth < 600 ? 6 : 5, n = cols * rows;
+    say(L.flood, L.flood_sub);
+    const g = document.createElement('div'); g.className = 'grid';
+    g.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+    clear(); stage.appendChild(g);
+    let left = n, revived = false;
+    await new Promise(done => {
+      for (let i = 0; i < n; i++) {
+        const b = btn(pick(C.flood), 'enter'); b.style.animationDelay = i * 15 + 'ms';
+        b.addEventListener('click', () => {
+          if (b.classList.contains('gone')) return;
+          count(); b.classList.add('gone'); left--;
+          if (left === 4 && !revived) {
+            revived = true; say(L.flood_back, L.flood_back_sub);
+            [...g.children].filter(x => x.classList.contains('gone')).sort(() => Math.random() - .5).slice(0, 5)
+              .forEach(x => { x.classList.remove('gone'); left++; });
+          } else if (left > 0 && left <= 3) say(`${left} left.`);
+          if (left === 0) done();
+        });
+        g.appendChild(b);
+      }
+    });
+    say(L.phew); await wait(800);
+  },
+
+  // 3. lights out: a press flips that button and its neighbours
+  async function lights() {
+    say(L.lights, L.lights_sub);
+    const g = document.createElement('div'); g.className = 'lo'; clear(); stage.appendChild(g);
+    const on = Array(16).fill(true);
+    const flip = i => { const r = Math.floor(i / 4), c = i % 4;
+      [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([y, x]) => { if (y >= 0 && y < 4 && x >= 0 && x < 4) on[y * 4 + x] = !on[y * 4 + x]; }); };
+    do { for (let k = 0; k < 4; k++) flip(Math.floor(Math.random() * 16)); } while (on.every(Boolean));   // always solvable
+    const cells = on.map((_, i) => { const b = btn('', '', 'sun'); b.setAttribute('aria-label', 'Light ' + (i + 1)); g.appendChild(b); return b; });
+    const paint = () => cells.forEach((b, i) => { b.classList.toggle('lit', on[i]); b.setAttribute('aria-pressed', on[i]); });
+    paint();
+    // the way out fades in so slowly you barely notice it
+    const skip = document.createElement('button'); skip.className = 'skip'; skip.textContent = L.lights_skip;
+    stage.appendChild(skip);
+    const t = setTimeout(() => skip.classList.add('show'), 10000);
+    let gaveUp = false;
+    await new Promise(done => {
+      cells.forEach((b, i) => b.addEventListener('click', () => { count(); flip(i); paint(); if (on.every(Boolean)) done(); }));
+      skip.addEventListener('click', () => { count(); gaveUp = true; done(); });
+    });
+    clearTimeout(t);
+    say(gaveUp ? L.lights_gave_up : L.lights_done);
+    await wait(1100);
+  },
+
+  // 4. this or that
+  async function eitherOr() {
+    for (const [q, a, b, key] of C.questions) {
+      say(q);
+      const row = document.createElement('div'); row.className = 'pair';
+      const A = btn(a, 'enter', key === 'red' ? 'red' : 'sky'), B = btn(b, 'enter', key === 'red' ? 'red' : 'grape');
+      row.append(A, B); clear(); stage.appendChild(row);
+      answers[key] = await Promise.race([once(A).then(() => a), once(B).then(() => b)]);
+      answers[key + 'Other'] = answers[key] === a ? b : a;
+      await wait(250);
+    }
+    say(`${answers.drink} and ${answers.pet.toLowerCase()}. The buttons respect that.`);
+    await wait(1600);
+  },
+
+  // 5. every press makes more buttons, until they cover the whole screen
+  async function multiply() {
+    say(L.multiply, L.multiply_sub);
+    clear();
+    let spawned = 0, full = false;
+    const r0 = stage.getBoundingClientRect();
+    const covered = () => {                         // how much of the stage is under a button (sampled grid)
+      const r = stage.getBoundingClientRect(), rects = [...stage.querySelectorAll('.free')].map(b => b.getBoundingClientRect());
+      let hit = 0, total = 0;
+      for (let gy = 0; gy < 18; gy++) for (let gx = 0; gx < 28; gx++) {
+        const x = r.left + (gx + .5) / 28 * r.width, y = r.top + (gy + .5) / 18 * r.height; total++;
+        if (rects.some(q => x >= q.left && x <= q.right && y >= q.top && y <= q.bottom)) hit++;
+      }
+      return hit / total;
+    };
+    await new Promise(done => {
+      const spawn = (x, y) => {
+        const grow = Math.min(2.4, 1 + spawned / 120);        // later buttons come out bigger
+        const b = btn('press', 'free enter');
+        b.style.fontSize = 16 * grow + 'px'; b.style.padding = `${12 * grow}px ${18 * grow}px`;
+        const r = stage.getBoundingClientRect();
+        b.style.left = Math.max(-20, Math.min(r.width - 60, x)) + 'px';
+        b.style.top = Math.max(-20, Math.min(r.height - 40, y)) + 'px';
+        spawned++;
+        b.addEventListener('click', () => {
+          count(); b.remove();
+          if (full) return;
+          const r = stage.getBoundingClientRect();
+          const k = Math.min(6, 2 + Math.floor(spawned / 40));   // it snowballs
+          for (let i = 0; i < k; i++) spawn(Math.random() * r.width - 40, Math.random() * r.height - 30);
+          const n = stage.querySelectorAll('.free').length;
+          if (n > 6) say(L.multiply_more, `${n} and counting.`);
+          if (covered() >= .95) {
+            full = true;
+            say(L.multiply_full, L.multiply_full_sub);
+            const end = btn(L.end_this, 'endthis enter');        // always drawn on top of the pile
+            end.addEventListener('click', () => { count(); done(); }, {once: true});
+            stage.appendChild(end);
+          }
+        });
+        stage.appendChild(b);
+      };
+      spawn(r0.width / 2 - 45, r0.height / 2 - 25);
+    });
+    clear();
+  },
+
+  // 6. find the real one - only one says exactly "the correct button"
+  async function findIt() {
+    say(L.find, L.find_sub);
+    const wrap = document.createElement('div'); wrap.className = 'words';
+    const labels = [...C.decoys, C.correct].sort(() => Math.random() - .5);
+    const items = labels.map(t => btn(t, 'enter'));
+    items.forEach(x => wrap.appendChild(x)); clear(); stage.appendChild(wrap);
+    await new Promise(done => items.forEach(x => x.addEventListener('click', () => {
+      count();
+      if (x.textContent === C.correct) done();
+      else { x.classList.remove('shake', 'enter'); void x.offsetWidth; x.classList.add('shake'); $('sub').textContent = pick(C.wrong); }
+    })));
+    say(L.find_done); await wait(900);
+  },
+
+  // 7. everything becomes a button
+  async function everything() {
+    say(L.words);
+    const s = document.createElement('div'); s.className = 'sentence';
+    const words = [
+      ...C.words_buttons.map(w => btn(w, 'enter')),                    // these look like buttons
+      ...C.words_text.map(w => { const t = document.createElement('button'); t.className = 'txt'; t.textContent = w; return t; }),  // these look like plain text
+    ];
+    words.forEach(w => s.appendChild(w)); clear(); stage.appendChild(s);
+    await Promise.all(words.map(w => once(w).then(() => w.classList.add('gone'))));
+
+    say(L.counter, L.counter_sub);
+    const c = $('count'); const cb = btn(`Buttons pressed: ${presses}`, 'enter', 'sun'); cb.style.fontSize = '15px'; cb.style.padding = '8px 14px';
+    c.replaceChildren(cb);
+    await once(cb);
+    c.innerHTML = `Buttons pressed: <b>${presses}</b>`;
+
+    // the narrator line itself is the button now - it just looks like text
+    $('sub').textContent = '';
+    const nb = document.createElement('button'); nb.className = 'txt saybtn'; nb.textContent = L.narrator;
+    $('say').replaceChildren(nb);
+    await once(nb);
+    say(L.everything);
+    await wait(1000);
+  },
+
+  // finale
+  async function finale() {
+    say(L.last);
+    await once(place(btn(L.the_end, 'huge', 'red')));
+    say(L.or_is_it);
+    await once(place(btn(L.there_is_more, '', 'grape')));
+    const low = s => (s || '').toLowerCase();
+    const box = document.createElement('div'); box.className = 'final';
+    const p = document.createElement('p');
+    p.innerHTML = `You pressed <b>${presses}</b> buttons. You chose ${low(answers.drink)} over ${low(answers.drinkOther)} and ${low(answers.pet)} over ${low(answers.petOther)}. Nobody else will ever understand what you've been through.`;
+    const again = btn(L.again_button, '', 'mint');
+    const made = document.createElement('div'); made.className = 'made';
+    const a = document.createElement('a'); a.href = C.author.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = C.author.name;
+    made.append('Made by ', a);
+    box.append(p, again, made); clear(); stage.appendChild(box);
+    say(L.really_end, L.thanks);
+    await once(again);
+  },
+];
+
+$('dots').innerHTML = chapters.map(() => '<i></i>').join('');
+const mark = i => [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k <= i));
+
+// ---------- catch me: glides away from a slow cursor, a fast flick can catch it ----------
+function catchMe() {
+  clear();
+  const b = btn('catch me', '', 'grape'); b.style.position = 'absolute'; b.classList.add('enter');
+  stage.appendChild(b);
+  const S = () => stage.getBoundingClientRect();
+  let r = S(), bw = b.offsetWidth, bh = b.offsetHeight;
+  let x = r.width / 2, y = r.height / 2, vx = 0, vy = 0;      // button centre, in stage coordinates
+  let mx = -1e4, my = -1e4, start = performance.now(), last = start, raf = 0, tiredSaid = false;
+  const onMove = e => { const s = S(); mx = e.clientX - s.left; my = e.clientY - s.top; };
+  addEventListener('pointermove', onMove);
+  if (!canHover) { const a = Math.random() * 6.28; vx = Math.cos(a) * 160; vy = Math.sin(a) * 160; }
+  const draw = () => { b.style.left = x - bw / 2 + 'px'; b.style.top = y - bh / 2 + 'px'; };
+  draw();
+  const step = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    r = S(); bw = b.offsetWidth; bh = b.offsetHeight;
+    const age = (now - start) / 1000;
+    const tired = Math.max(.25, 1 - Math.max(0, age - 20) / 40);   // slows down after 20 s
+    if (age > 20 && !tiredSaid) { tiredSaid = true; $('sub').textContent = L.catch_tired; }
+    if (canHover) {
+      // escape: the closer the cursor, the faster it slides away, but only up to a top speed
+      const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) || 1, reach = 170 + bw / 2;
+      let ax = 0, ay = 0;
+      if (d < reach) {
+        const k = (1 - d / reach);
+        ax = dx / d * k * 5200; ay = dy / d * k * 5200;
+        // near a wall, push along the wall instead of into it
+        const m = 30;
+        if (x < bw / 2 + m || x > r.width - bw / 2 - m) ay += Math.sign(dy || 1) * k * 2600;
+        if (y < bh / 2 + m || y > r.height - bh / 2 - m) ax += Math.sign(dx || 1) * k * 2600;
+      } else {                                                     // drift back to the middle
+        ax = (r.width / 2 - x) * .6; ay = (r.height / 2 - y) * .6;
+      }
+      vx = (vx + ax * dt) * (1 - Math.min(1, dt * 6)); vy = (vy + ay * dt) * (1 - Math.min(1, dt * 6));
+      const top = 620 * tired, sp = Math.hypot(vx, vy);            // top speed: a slow hand never catches it
+      if (sp > top) { vx *= top / sp; vy *= top / sp; }
+    } else {                                                       // phones: it wanders on its own
+      const sp = Math.hypot(vx, vy) || 1, want = 220 * tired;
+      vx *= want / sp; vy *= want / sp;
+      const turn = Math.sin(now / 700) * dt * 1.5, c = Math.cos(turn), s = Math.sin(turn);
+      [vx, vy] = [vx * c - vy * s, vx * s + vy * c];
+    }
+    x += vx * dt; y += vy * dt;
+    const minX = bw / 2, maxX = r.width - bw / 2, minY = bh / 2, maxY = r.height - bh / 2;
+    if (x < minX) { x = minX; vx = Math.abs(vx) * (canHover ? 0 : 1); }
+    if (x > maxX) { x = maxX; vx = -Math.abs(vx) * (canHover ? 0 : 1); }
+    if (y < minY) { y = minY; vy = Math.abs(vy) * (canHover ? 0 : 1); }
+    if (y > maxY) { y = maxY; vy = -Math.abs(vy) * (canHover ? 0 : 1); }
+    draw();
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+  return new Promise(done => b.addEventListener('click', () => {
+    count(); cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); done();
+  }, {once: true}));
+}
+
+// ---------- hold ----------
+function holder() {
+  const b = place(btn('', 'hold', 'mint'));
+  b.innerHTML = '<span class="fill"></span><span>hold me</span>';
+  const fill = b.querySelector('.fill');
+  let t0 = 0, raf = 0, ok = false;
+  return new Promise(done => {
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / 1500); fill.style.transform = `scaleX(${p})`;
+      if (p >= 1 && !ok) { ok = true; count(); b.querySelector('span:last-child').textContent = 'got it!'; setTimeout(done, 350); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const start = e => { e.preventDefault(); if (ok) return; b.classList.add('press'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
+    const stop = () => { if (ok) return; b.classList.remove('press'); cancelAnimationFrame(raf); fill.style.transform = 'scaleX(0)'; if (t0) $('sub').textContent = L.hold_short; };
+    b.addEventListener('pointerdown', start);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+    b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+    b.addEventListener('keyup', stop);
+  });
+}
+
+// ---------- heavy slider: lags behind you, stiffer near the end, springs back ----------
+function heavySlider() {
+  clear();
+  const t = document.createElement('div'); t.className = 'track enter';
+  t.setAttribute('role', 'slider'); t.setAttribute('aria-label', 'Slide to press'); t.tabIndex = 0;
+  t.innerHTML = '<div class="fillbar"></div><div class="label">slide →</div><div class="knob"></div>';
+  stage.appendChild(t);
+  const knob = t.querySelector('.knob'), bar = t.querySelector('.fillbar');
+  let v = 0, target = 0, dragging = false, last = performance.now(), raf = 0, keyHeld = 0;
+  const travel = () => t.clientWidth - 60 - 14;
+  const draw = () => { const px = 7 + v * travel(); knob.style.left = px + 'px'; bar.style.width = px + 60 + 'px'; t.setAttribute('aria-valuenow', Math.round(v * 100)); };
+  const toTarget = e => { const r = t.getBoundingClientRect(); target = Math.max(0, Math.min(1, (e.clientX - r.left - 37) / travel())); };
+  t.addEventListener('pointerdown', e => { dragging = true; t.setPointerCapture(e.pointerId); toTarget(e); });
+  t.addEventListener('pointermove', e => { if (dragging) toTarget(e); });
+  const release = () => { if (!dragging) return; dragging = false; if (v < .98 && v > .05) $('sub').textContent = L.slider_back; };
+  t.addEventListener('pointerup', release); t.addEventListener('pointercancel', release);
+  t.addEventListener('keydown', e => { if (e.key === 'ArrowRight') keyHeld = 1; });
+  t.addEventListener('keyup', e => { if (e.key === 'ArrowRight') keyHeld = 0; });
+  return new Promise(done => {
+    const step = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (keyHeld) target = Math.min(1, v + .15);
+      const pulling = dragging || keyHeld;
+      if (pulling && target > v) {
+        const stiff = 3.4 * (1 - .6 * v * v);            // heavy, and heavier near the end
+        v += (target - v) * Math.min(1, stiff * dt);
+      } else if (pulling) {
+        v += (target - v) * Math.min(1, 6 * dt);          // moving back is easy
+      } else {
+        v = Math.max(0, v - dt * 1.4 * (v + .2));          // let go: it springs back
+      }
+      draw();
+      if (v >= .97) { count(); v = 1; draw(); dragging = false; setTimeout(done, 250); return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  });
+}
+
+// =============== run ===============
+async function run() {
+  presses = 0; answers = {}; $('count').innerHTML = 'Buttons pressed: <b>0</b>';
+  for (let i = 0; i < chapters.length; i++) { mark(i); await chapters[i](); }
+  run();
+}
+run();
+}
+</script>
+</body>
+</html>
