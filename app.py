@@ -64,7 +64,7 @@ LINES = {
     "multiply_more": "That's not fewer buttons.",
     "multiply_full": "The screen is full of buttons.",
     "multiply_full_sub": "Find the one that ends this.",
-    "end_this": "End this",
+    "end_this": "Next",
     # chapter 6: find the real one
     "find": "Only one of these is the real button.",
     "find_word": "the real button",          # these words in the line above are the actual button
@@ -74,7 +74,7 @@ LINES = {
     "words": "Press every word.",
     "counter": "And the counter.",
     "counter_sub": "Yes, that one, at the bottom.",
-    "narrator": "Even the narrator can be pressed. Go on, press this sentence.",
+    "narrator": "Even the narrator can be pressed.",
     "everything": "Okay. That's every button.",
     # finale
     "last": "This is the last button.",
@@ -103,17 +103,14 @@ QUESTIONS = [
 ]
 
 # chapter 6: every one of these is a decoy - the real button is the words
-# "the real button" in the narrator's sentence. "the correct button" is the sneakiest decoy.
-CORRECT = "the correct button"
+# "the real button" in the narrator's sentence.
+CORRECT = "this one"            # just another decoy now, shown alongside the rest
 DECOYS = [
-    "the correct buton", "the corrrect button", "tbe correct button", "the correct button.",
-    "the correct buttons", "a correct button", "the correct one", "the right button",
-    "correct button", "the incorrect button", "not the correct button", "the correct button?",
-    "the corect button", "the correct bu tton", "the correct-button", "thee correct button",
-    "the c0rrect button", "the correct butt0n", "the correct batton", "the correct button 2",
-    "the collect button", "the connect button", "the correct mutton", "the correct bottom",
-    "the correct baton", "the correctest button", "the coreect button", "tho correct button",
-    "the correct buttom", "the correcr button", "the correct button!", "the corecct button",
+    "definitely this one", "not me", "real button", "me", "trust me", "the one", "press",
+    "button", "click", "pick me!", "no, this one", "100% real", "the real one", "i'm the button",
+    "ignore the others", "certified button", "genuine", "boop", "official button", "the good one",
+    "it's me", "over here", "honest", "not a decoy", "the answer", "this is it", "yes", "real",
+    "totally legit", "press here", "the chosen one", "button (real)",
 ]
 
 # chapter 7: the first two words look like buttons, the rest look like plain text
