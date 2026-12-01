@@ -13,7 +13,7 @@ I like creating fun and quirky games and this really allowed me to embrance my i
 
 ## How it works
 
- Python holds all the text: what the narrator says and the button names. The page plays the game as a list of levels, and each one waits for you to press the right thing before moving on. Some levels have tricks, like a button that runs from your mouse, a slider that feels heavy and some of them use the random names especially in the button wall level, so we have some pre-defined names that can be accessed by the buttons to show on them
+ Python holds all the text: what the narrator says and the button names. The page plays the game like a list of levels, and each one waits for you to press the right thing to move forward. Some levels have tricks, like a button that runs from your mouse, a slider that feels heavy and some of them use the random small sentences on them especially in the button wall level, so we have some pre-defined small sentences that can be accessed by the buttons to show on them.
 
 
 ## What was hard / what I changed
