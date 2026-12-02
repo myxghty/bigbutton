@@ -29,15 +29,13 @@ python app.py
 
 Then open http://127.0.0.1:5000
 
-**Testing shortcut:** add a chapter name to the address to jump straight to it, e.g. `http://127.0.0.1:5000/#finale`. The other names are `#flood`, `#lights`, `#eitherOr`, `#multiply`, `#findIt` and `#everything`.
-
 ## Hosting
 
 Deployed on Vercel. `vercel.json` tells Vercel to run `app.py` as a Python function, so there's no build command or port to set.
 
 ## How I used AI
 
-I used AI here to help me with buttons and in the 3rd level I had so many errors I used AI to assist me make this.(I also may have used a little bit of AI to create this readme)
+I used AI here to help me with buttons, creating randomness in the 5th level I had so many errors I used AI to assist me make this.
 
 ## Made by
 
